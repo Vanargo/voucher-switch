@@ -55,3 +55,7 @@ git commit --only -m "Record ranking before comparison" -- my-freeze.json
 [Предшествующие работы](docs/research.md) · [Паспорт данных](docs/data.md) · [План сравнения](docs/protocol.md) · [Исходное задание](docs/design.md) · [Изменения версии](docs/revision.md) · [Проверки](tests)
 
 Исходные данные опубликованы [Zhong и соавторами, KDD 2022](https://arxiv.org/abs/2207.09920v3). Архив и индивидуальные прогнозы не включены. Условия распространения архива относятся к его содержимому.
+
+## Лицензия
+
+Собственный код Voucher Switch распространяется по [лицензии MIT](LICENSE). На отдельный архив данных распространяются [условия авторов набора Lazada](https://github.com/kailiang-zhong/DESCN/blob/main/data/Lazada_dataset/LICENSE).

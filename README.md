@@ -55,3 +55,7 @@ Exit 0 includes valid inconclusive results. On 2 check arguments, archive and un
 [Research, assumptions and equations](docs/study.md) · [Original protocol](docs/protocol.md) · [Release changes](docs/revision.md) · [Checks and findings](docs/results.md) · [Tests](tests)
 
 Data credit goes to [Zhong et al., KDD 2022](https://arxiv.org/abs/2207.09920v3). The public archive and individual predictions are excluded. The archive license applies separately to its contents.
+
+## License
+
+The original Voucher Switch code is available under the [MIT License](LICENSE). The [Lazada dataset license](https://github.com/kailiang-zhong/DESCN/blob/main/data/Lazada_dataset/LICENSE) governs the separate data archive.
