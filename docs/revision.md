@@ -1,0 +1,5 @@
+# Software 1.1 · Программа 1.1
+
+After reviewing the original 13 December 2026 run at commit 47b2f2c, we replaced ambiguous decimal separators around the Russian interval, added an interval plot, improved run metadata and checks on the planned populations and interval labels, and provided an aggregate-only export. The original run is retained locally. Verify its HTML with that commit. The [study protocol](protocol.md) remains version 1.0. No changes to training, ranking, estimates or decision rules. Compare both CSV files and scores byte for byte before replacing any published example.
+
+После просмотра исходного расчёта от 13 декабря 2026 года, версия 47b2f2c, уточнены подписи границ в русской версии отчёта, добавлены график и сводный отчёт без подробных групп, расширены описание запуска и проверка состава сравнений и видов интервалов. Исходный расчёт сохранён локально. Его страницу проверяют исходной версией программы. [Протокол исследования](protocol.md) остаётся в версии 1.0. Обучение, составление списков, оценки и критерии решения сохранены. Перед включением примера сверяются обе таблицы и прогнозы до байта.

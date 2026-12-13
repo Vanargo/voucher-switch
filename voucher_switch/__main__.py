@@ -10,7 +10,7 @@ for key in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","BLIS_NUM
     os.environ[key] = "2"
 
 from .audit import audit, require
-from .core import DEMO, compare, summary
+from .core import BUDGETS, DEMO, compare, summary
 from .data import ZIP_HASH, check, digest, inspect, validate_zip
 from .runs import Run, environment, load_run, read, source, write
 
@@ -40,6 +40,18 @@ def verify(folder):
     m = load_run(folder, ("demo","evaluate"))
     r,c = restore(folder/"results.csv"),restore(folder/"cells.csv")
     require(len(r) == (63 if m["mode"]=="plan" else 9), "row count")
+    if m["mode"]=="plan":
+        expected = {("main",181669,181669*b//100) for b in BUDGETS}
+        expected.update({("simple",181669,18166),("distinct",177281,17728)})
+    elif m["mode"]=="demo":
+        expected = {("demo",8,4)}
+    else:
+        require(m["mode"]=="custom", "mode")
+        expected = {("main",181669,m["coupons"])}
+    require({(row["case"],row["n"],row["k"]) for row in r} == expected, "populations")
+    for row in r:
+        main = m["mode"]=="plan" and row["case"]=="main" and row["k"]==18166
+        require(row["primary"]==int(main) and row["unit"]=="responses_per_10000_records", "scope")
     audit(r,c)
     require(summary(r)==m["summary"], "decision")
     require(render(r,c,m["mode"])==(folder/"report.html").read_text(encoding="utf8"), "report")
@@ -52,8 +64,13 @@ def run(args):
         return
     out = args.out
     with Run(out,cmd) as m:
+        m["software"] = "1.1"
+        m["arguments"] = [cmd, "--out", "DIR"]
         if cmd!="demo":
+            m["arguments"].extend(["--archive","ZIP"])
             m["archive"] = ZIP_HASH
+            if cmd=="evaluate" and args.coupons is not None:
+                check(0 <= args.coupons <= 181669, "coupons")
             if cmd in ("rank","check"):
                 report,license_text = inspect(args.archive)
                 if cmd=="check":
@@ -69,7 +86,11 @@ def run(args):
             require(rank["archive"]==ZIP_HASH and rank["source"]==source()
                     and rank["environment"]==environment(), "changed inputs")
             m["frozen"] = dict(manifest=digest(args.rank/"manifest.json"),scores=rank["outputs"]["scores.csv"])
+            m["arguments"].extend(["--rank","RANK"])
+            m["arguments"].extend(["--plan"] if args.plan else ["--coupons", str(args.coupons)])
+            m["seal_checked"] = bool(args.seal)
             if args.seal:
+                m["arguments"].extend(["--seal","FILE"])
                 require(read(args.seal)==m["frozen"], "seal")
             from .evaluate import evaluate
             rows,cells = evaluate(args.archive,args.rank,args.coupons)
@@ -108,11 +129,16 @@ def main():
         run(args)
     except (MemoryError, KeyboardInterrupt):
         code, reason = 4,"interrupted or memory reserve reached. Free memory and retry."
-    except (ArithmeticError, KeyError):
-        code, reason = 3,"inconsistent records or outputs. Restore the original inputs and repeat."
+    except (ArithmeticError, KeyError) as error:
+        detail = str(error) if type(error) is ArithmeticError else "missing field"
+        code, reason = 3,detail+". Restore the original inputs and repeat."
     except (ValueError, FileNotFoundError, FileExistsError, csv.Error, zipfile.BadZipFile):
         code = 3 if args.cmd=="verify" else 2
         reason = "check the original ZIP, fields, coupon count and unused output path."
+        if args.cmd!="verify" and args.out.exists() and not (args.out/"INCOMPLETE").exists():
+            reason = "output directory already exists."
+        if args.cmd=="evaluate" and args.coupons is not None and not 0 <= args.coupons <= 181669:
+            reason = "expected 0 to 181669 coupons."
     except Exception as error:
         code, reason = 4,type(error).__name__+". Check resources and model convergence before retrying."
     else:

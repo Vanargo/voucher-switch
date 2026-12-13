@@ -56,7 +56,7 @@ def audit(rows, cells):
                             upper += max(outcomes)*count
                     equal(r["low"], lower*10000/n, "minimum")
                     equal(r["high"], upper*10000/n, "maximum")
-                    require(r["estimate"] is None and r["status"] == ("same" if same else "bounds"), "S2")
+                    require(r["estimate"] is None and r["kind"]=="possible" and r["status"] == ("same" if same else "bounds"), "S2")
                     continue
                 total = variance = added = removed = F(0)
                 sizes, events = [], [0, 0]
@@ -107,6 +107,9 @@ def audit(rows, cells):
                     radius = -ndtri(.05/(6 if r["primary"] else 2))*sqrt(variance)
                     lo, hi = float(total)-radius, float(total)+radius
                     state = name[0] if lo > 0 else name[-1] if hi < 0 else "unclear"
+                expected = ("exact" if same else "unavailable" if lo is None
+                            else "family95" if r["primary"] else "descriptive95")
+                require(r["kind"] == expected, "interval label")
                 equal(r["low"], lo, "low")
                 equal(r["high"], hi, "high")
                 equal(r["status"], state, "decision")

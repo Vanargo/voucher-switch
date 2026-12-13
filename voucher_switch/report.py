@@ -9,6 +9,13 @@ header{border-bottom:1px solid #bdcbc6;padding-bottom:15px;letter-spacing:1px}
 h1{font-size:clamp(24px,4vw,36px);line-height:1.15;max-width:850px}
 article{background:#123a42;color:white;padding:22px;border-radius:12px}
 article b{display:block;color:#9be2c4;font-size:26px;font-variant-numeric:tabular-nums}
+figure{background:white;border-radius:12px;padding:18px;margin:18px 0}figcaption{font-weight:600;margin-bottom:8px}
+.series{display:grid;grid-template-columns:110px 1fr 74px;gap:12px;align-items:center;font-size:14px;padding:6px;border-radius:6px}
+.series.primary{background:#e2f5ee;font-weight:bold}.axis{position:relative;height:28px;background:linear-gradient(to right,#a65c3311 50%,#03725e11 50%)}
+.axis:after{position:absolute;content:'';height:100%;left:50%;border-left:1px dashed #455764}
+.axis i{position:absolute;top:12px;height:4px;border-radius:4px;background:#046856}.axis b{position:absolute;z-index:1;top:8px;background:#123a42;width:12px;height:12px;border-radius:50%;transform:translateX(-50%)}
+.series span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.series{grid-template-columns:58px 1fr 60px;font-size:12px;gap:5px}body{padding:10px}figure{padding:8px}}
 aside,details{padding:16px;background:white;border-radius:10px;margin:16px 0}
 summary{font-weight:bold;cursor:pointer}select,button{background:white;border:1px solid #96ada7;
 padding:8px 14px;border-radius:6px;color:#123a42;font:inherit;cursor:pointer}
@@ -19,7 +26,7 @@ th{background:#dfebe5}tr.focus{background:#cdf6e4;font-weight:600}small{color:#4
 """
 
 
-def render(rows, cells, mode):
+def render(rows, cells, mode, public=False):
     def page(ru):
         def tr(en, russian):
             return russian if ru else en
@@ -61,7 +68,7 @@ def render(rows, cells, mode):
                  "custom":tr("Exploratory calculation","Дополнительный расчёт"),
                  "plan":tr("Lazada · primary comparison at 10%","Lazada · основное сравнение при 10%")}[mode]
         intro = tr("U ranks by predicted change with a voucher. P ranks by expected response with a voucher. R is the average over random lists of the same size.",
-                   "U выбирает по прогнозируемому изменению отклика благодаря купону. P выбирает по вероятности отклика с купоном. R показывает среднее для случайных списков той же длины.")
+                   "U выбирает по прогнозируемому изменению отклика при выдаче купона. P выбирает по вероятности отклика с купоном. R показывает среднее для случайных списков той же длины.")
         metrics = [(tr("Coupons","Купоны"),a["k"]),(tr("Replacements","Замены"),a["replacements"]),
                    (tr("Change · U − P","Изменение · U − P"),a["estimate"])]
         cards = "".join(f'<div>{k}<b>{num(v)}</b></div>' for k,v in metrics)
@@ -69,7 +76,7 @@ def render(rows, cells, mode):
                   "Отклики на 10 000 всех записей, включая тех, кто не вошёл ни в один список.")
         text = f'<p>{title}</p><h1>'+tr("Should the recipients change?","Стоит ли менять получателей?")+'</h1>'
         text += f'<p>{intro}</p><article><div class="row">{cards}</div><p>{unit}</p>'
-        limits = "" if a["low"] is None else f' · [{num(a["low"])}, {num(a["high"])}]'
+        limits = "" if a["low"] is None else (tr(" · range from ", " · от ")+num(a["low"])+tr(" to "," до ")+num(a["high"]))
         text += f'<strong>{a["scenario"]} · {label(a["status"])}{limits}</strong></article>'
         text += '<aside>'+tr("Replacing one recipient changes two decisions. The added and removed groups contribute separately to U − P.",
                             "Одна замена меняет два решения. Вклад вошедших в список и вклад выбывших вместе дают разницу U − P.")
@@ -82,12 +89,30 @@ def render(rows, cells, mode):
         text += '</aside>'
         ans = summary(rows)
         if ans:
+            series = [r for r in rows if r["pair"]=="U-P" and r["scenario"]=="S1" and r["low"] is not None]
+            span = max([abs(r[k]) for r in series for k in ("low","high")]+[1])
+            text += '<figure><figcaption>'+tr("Change in responses per 10,000 · grouped assignment (S1)",
+                                             "Изменение числа откликов на 10 000 записей по группам (S1)")+'</figcaption>'
+            text += '<small>'+tr("Dots show estimates. Bars crossing zero allow both gains and losses. The highlighted row is primary.",
+                                "Точка показывает оценку. Если отрезок пересекает ноль, возможны и выигрыш, и потери. Выделен основной расчёт.")+'</small>'
+            text += '<div class="series"><span>U − P</span><div class="row"><span>← P</span>0<span>U →</span></div><span>U − P</span></div>'
+            for r in series:
+                name = str(round(100*r["k"]/r["n"]))+"%" if r["case"]=="main" else label(r["case"])
+                style = " primary" if r["primary"] else ""
+                left, mid, right = [50+47*r[k]/span for k in ("low","estimate","high")]
+                desc = num(r["low"])+" … "+num(r["high"])
+                text += (f'<div class="series{style}"><span>{name}</span>'
+                         f'<div role="img" aria-label="{desc}" title="{desc}" class="axis">'
+                         f'<i style="left:{left}%;width:{right-left}%"></i><b style="left:{mid}%"></b></div>'
+                         f'<span>{num(r["estimate"])}</span></div>')
+            text += '</figure>'
             text += '<p>'+tr("Conditional support for U over P","Условная поддержка U против P")+' · '+yes(ans["h1"])
             text += '<br>'+tr("Decision changes across S0 and S1","Вывод меняется между S0 и S1")+' · '+yes(ans["h2"])
             text += '<br>'+tr("Sign reversal","Смена знака")+' · '+yes(ans["sign_change"])
             text += '<br>'+tr("Width change, S1 minus S0","Изменение ширины интервала, S1 минус S0")+' · '+num(ans["width_change"])+'</p>'
             if ans["failed"]:
-                text += tr("No case for a new trial under the plan. Unmet conditions","Оснований для нового опыта по плану недостаточно. Не выполнены условия")+' · '+', '.join(ans["failed"])
+                text += tr("The criteria for proposing a new trial were not met. U needs to beat both P and random choice under both assumptions, with no reversal in the additional checks.",
+                           "Оснований предложить новый опыт недостаточно. Для этого U должен опередить и P, и случайный выбор при обоих предположениях, без смены направления в дополнительных проверках.")
             else:
                 text += tr("Candidate for a new experiment subject to completed checks and pre-assignment features.",
                            "Кандидат для нового опыта при завершённых проверках и доступности характеристик до выдачи.")
@@ -112,6 +137,9 @@ def render(rows, cells, mode):
                         "Вариант|Записи|Купоны|Оба|Только U|Только P|Ни один|Равенство U|Равенство P"),
                      ''.join(line([label(r["case"]),*[num(r[k]) for k in ("n","k","both","replacements","replacements","neither","tie_u","tie_p")]],r) for r in rows[::9]))
         text += '<small>'+tr("Tie counts include the whole tied set crossing the cutoff.","При равенстве на границе показан размер всей группы с одинаковой оценкой.")+'</small></details>'
+        if public:
+            return text+'<small>'+tr("Source: DESCN public Lazada release · Voucher Switch protocol 1.0. Generate locally for the cell counts.",
+                                     "Источник — открытые данные Lazada от авторов DESCN. Протокол Voucher Switch 1.0. Таблицу групп можно получить при локальном запуске.")+'</small>'
         text += '<details><summary>'+tr("Recalculation table","Таблица для пересчёта")+'</summary>'
         text += '<p>'+tr("T = actual assignment. U and P = list membership. 1 means yes. Groups 0, 1, 2 correspond to (f43, f44) = (0,0), (1,0), (0,1).",
                          "T — фактическое назначение. U и P — включение в список. 1 означает да. Группы 0, 1, 2 соответствуют (f43, f44) = (0,0), (1,0), (0,1).")+'</p>'
