@@ -1,0 +1,12 @@
+/.venv*/
+/data/
+/runs/
+/output/
+/private/
+__pycache__/
+*.zip
+full_*set.csv
+scores.csv
+/AGENTS.md
+/*methodology_v*.md
+/text_generation_and_revision_regulation_v*.md
